@@ -137,9 +137,13 @@ export function previousStateFromEvents(events) {
 
 /**
  * Cordis entry point.
+ *
+ * Async because `sessionProjections.register()` hands back a thenable that
+ * resolves to the unit's handle: DSH 0.3 deprecated the registry-level
+ * `stateOf(session, key)` read in favour of `handle.stateOf(session)`.
  * @param ctx - the plugin context.
  */
-export function apply(ctx) {
+export async function apply(ctx) {
   /** Bounded per-session assemble records, newest last. */
   const diagnostics = new WeakMap();
   /** Cached skill body, refreshed when the skill catalog changes. */
@@ -162,7 +166,7 @@ export function apply(ctx) {
     }
   };
 
-  ctx.sessionProjections.register({
+  const projectionHandle = await ctx.sessionProjections.register({
     key: PROJECTION_KEY,
     stateVersion: 1,
     stateSchema,
@@ -173,6 +177,9 @@ export function apply(ctx) {
       view: (state) => ({ level: state.level, version: state.version, updatedAt: state.updatedAt }),
     },
   });
+
+  /** Read this plugin's own unit through the handle the registration returned. */
+  const levelOf = (session) => projectionHandle?.stateOf(session) ?? EMPTY_STATE;
 
   /** Refresh the cached skill body from the host skill catalog. */
   const refreshSkill = async (agent) => {
@@ -213,7 +220,7 @@ export function apply(ctx) {
       if (agent === undefined) return '';
       const session = agent.session;
       if (session === undefined) return '';
-      const state = ctx.sessionProjections.stateOf(session, PROJECTION_KEY) ?? EMPTY_STATE;
+      const state = levelOf(session);
       const loaded = state.level === 'full' && typeof skillCache.content === 'string';
       note(session, {
         at: Date.now(),
@@ -273,7 +280,7 @@ export function apply(ctx) {
       }
       const raw = invocation.rawInput.trim();
       if (raw === 'status') {
-        const state = ctx.sessionProjections.stateOf(session, PROJECTION_KEY) ?? EMPTY_STATE;
+        const state = levelOf(session);
         return { kind: 'success', text: describeDiagnostics(session, state) };
       }
       if (raw.length === 0) {
@@ -293,7 +300,7 @@ export function apply(ctx) {
       // from the durable log rather than from in-memory bookkeeping: a reload of
       // this plugin resets any WeakMap, and guessing `off` from an empty cache
       // would silently turn a downgrade into a no-op.
-      const current = ctx.sessionProjections.stateOf(session, PROJECTION_KEY) ?? EMPTY_STATE;
+      const current = levelOf(session);
       const previous = previousState(session, current);
       if (previous.level === level) {
         return {

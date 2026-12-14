@@ -26,13 +26,13 @@
 
 | 项 | 值 | 取证方式 |
 | --- | --- | --- |
-| DSH 版本 | `0.2.1-rc.5` | `dsh --version` |
-| 活动 profile | `desktop` → `<DSH_HOME>/profiles/desktop` | `$env:DSH_PROFILE_DIR` |
+| DSH 版本 | `<DSH 版本>` | `dsh --version` |
+| 活动 profile | `<你的profile名称>` → `<DSH_HOME>/profiles/<你的profile名称>` | `$env:DSH_PROFILE_DIR` |
 | DSH_HOME | `<DSH_HOME>` | `$env:DSH_HOME` |
 | 权威包目录 | `<DSH 安装目录>/node_modules/@deepseek-ai/`（~430 个包） | 目录枚举 |
-| 本会话 session id | `session-efeb7dda-7c36-4b9e-a7ac-7f24a74d86a4` | `$env:DSH_SESSION_ID` |
-| Web GUI | `http://127.0.0.1:55627` | `$env:DSH_WEB_URL` |
-| Node | v26.8.1 | `node --version` |
+| 本会话 session id | `<session-id>` | `$env:DSH_SESSION_ID` |
+| Web GUI | `$env:DSH_WEB_URL`（本机回环地址） | 环境变量 |
+| Node | `<Node 版本>` | `node --version` |
 
 **备份**：安装前已记录 profile `package.json` 与 `cordis.patch.yml` 原样（见 §7 回滚）。上游仓库工作区 `git status --porcelain` 为空。
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-grill-level",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Per-session grill-me clarification intensity (off/low/medium/high/full) with a /grill command, a + menu picker, a session projection, and a prompt-policy section.",
   "type": "module",
   "main": "./lib/index.js",
@@ -40,6 +40,6 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.2.1-rc.1"
+    "dsh": "^0.2.1-rc.1 || ^0.3.0-rc.1"
   }
 }

@@ -5,6 +5,9 @@ evidence/
 # ── 构建产物与依赖 ────────────────────────────────────────────
 node_modules/
 dist/
+*.tgz
+*.tar.gz
+tools/
 
 # ── 上游源码副本（独立 git 仓库，按 PROVENANCE.md 复现即可）──────
 upstream/

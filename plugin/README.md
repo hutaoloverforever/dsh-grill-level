@@ -115,7 +115,7 @@ ctx.systemPrompt.section({
   order: 130,
   text: (context) => {
     const agent = context?.agent ?? context?.scope;
-    const state = ctx.sessionProjections.stateOf(agent.session, 'grillLevel');
+    const state = levelOf(agent.session);           // handle.stateOf()，见下节
     if (state.level === 'off') return '';          // 空串 = 完全不注入
     return policySection(state);                    // 每次 assemble 重新渲染
   },
@@ -130,13 +130,16 @@ ctx.systemPrompt.section({
 ### `sessionProjections` — 会话级状态持久化
 
 ```js
-ctx.sessionProjections.register({
+const projectionHandle = await ctx.sessionProjections.register({
   key: 'grillLevel',
   stateVersion: 1,
   init: () => ({ level: 'off', version: 0, updatedAt: 0 }),
   apply: (state, event) => { /* 只折叠 command/run 事件 */ },
   wire: { viewSchema, view: (s) => ({ level: s.level, version: s.version, updatedAt: s.updatedAt }) },
 });
+
+// 读自己注册的单元：走注册返回的 handle，而不是注册表级 API。
+const levelOf = (session) => projectionHandle?.stateOf(session) ?? EMPTY_STATE;
 ```
 
 关键点：
@@ -145,6 +148,7 @@ ctx.sessionProjections.register({
 - **新会话默认 `off`**：`init()` 返回 `EMPTY_STATE`。
 - **会话间隔离**：投影 key 挂在 session 上，不会串档。
 - **`apply` 对无关事件返回同一引用**，触发 `Object.is` 门禁，不产生变更通知。
+- **`register()` 是异步的**：它返回一个 thenable，`await` 之后拿到 `{ stateOf, readerFor, dispose }` 句柄。注册表级的 `ctx.sessionProjections.stateOf(session, key)` 在 DSH 0.3 已标记废弃（首次调用会打一条 deprecation warning），本插件统一走句柄读取。
 
 ### 写入路径唯一
 
@@ -169,9 +173,25 @@ ctx.sessionProjections.register({
 ├── test/
 │   ├── policy.test.mjs   # 13 例
 │   └── state.test.mjs    # 9 例
+│                         # 合计 22 例（node --test test/）
 └── skill/
     └── grill-me/         # 适配版 skill（SKILL.md / LICENSE / PROVENANCE.md）
 ```
+
+---
+
+## 🔌 版本兼容
+
+| DSH 版本 | 状态 | 说明 |
+| --- | --- | --- |
+| `0.2.1-rc.1` ~ `0.2.x` | 支持 | 初版目标版本 |
+| `0.3.0-rc.1` ~ `0.3.x` | 支持（自 `dsh-grill-level@0.2.0`） | 见下方三处适配 |
+
+从 `0.2.x` 到 `0.3.x`，宿主改了三处与本插件相关的契约，`0.2.0` 已全部跟进：
+
+1. **`sessionProjections.register()` 变成异步**——返回值从注册器变成 thenable，`await` 后得到 `{ stateOf, readerFor, dispose }` 句柄；注册表级 `stateOf(session, key)` 标废弃。插件改为 `export async function apply()` + `await` 注册 + 句柄读取。
+2. **`PopupSelectSpec` 删除 `searchMode` 字段**——浏览器半边原本传 `searchMode: 'substring'`，在 0.3 下属于多余键，已删除（筛选由宿主统一实现）。
+3. **`engines.dsh` 被 0.3 的版本闸门严格校验**——`^0.2.1-rc.1` 不满足 `0.3.0-rc.1`，插件会被判为不兼容而拒绝加载。改为 `^0.2.1-rc.1 || ^0.3.0-rc.1`，两个大版本都能装。
 
 ---
 
@@ -211,15 +231,15 @@ ctx.sessionProjections.register({
 ### 一行命令安装（推荐）
 
 ```bash
-dsh plugin --profile <你的profile名称> add https://github.com/hutaoloverforever/dsh-grill-level/releases/download/v0.10/dsh-grill-level-0.1.0.tgz
+dsh plugin --profile <你的profile名称> add https://github.com/hutaoloverforever/dsh-grill-level/releases/download/v0.11/dsh-grill-level-0.2.0.tgz
 ```
 
 把 `<你的profile名称>` 换成你实际使用的 profile（例如 `desktop` 或 `default`）。DSH 会下载 tarball、写入 `dsh.profile.bundles` 并完成安装，**重启宿主后生效**。
 
-> 该 Release 资产的 SHA256 为 `3f3bb7394f1292f1d2abb065d60c0dd38f91b8559ea2b491c87a912934f10d0c`，可自行校验：
+> 该 Release 资产的 SHA256 写在 Release 说明里（tarball 内也含本文件，把校验值写进来会让哈希自我指涉、永远对不上），可自行校验：
 > ```bash
-> curl -sSL -o dsh-grill-level-0.1.0.tgz https://github.com/hutaoloverforever/dsh-grill-level/releases/download/v0.10/dsh-grill-level-0.1.0.tgz
-> sha256sum dsh-grill-level-0.1.0.tgz
+> curl -sSL -o dsh-grill-level-0.2.0.tgz https://github.com/hutaoloverforever/dsh-grill-level/releases/download/v0.11/dsh-grill-level-0.2.0.tgz
+> sha256sum dsh-grill-level-0.2.0.tgz
 > ```
 
 ### 方式二：从源码安装（开发用）

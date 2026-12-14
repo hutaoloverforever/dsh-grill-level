@@ -91,7 +91,6 @@ window.__ModuleLoader__.load({
 				available: () => true,
 				ui: {
 					kind: 'popupSelect',
-					searchMode: 'substring',
 					searchLabels: () => ({
 						placeholder: '筛选档位',
 						empty: '没有匹配的档位',
